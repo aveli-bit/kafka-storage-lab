@@ -42,7 +42,7 @@ jobs:
           name: experiment
           path: experiment.txt
       - if: failure()
-        run: docker compose logs --no-color kafka
+        run: docker compose logs --no-color --tail=80 kafka
       - if: always()
         run: docker compose down -v
 

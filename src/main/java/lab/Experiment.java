@@ -65,13 +65,16 @@ public final class Experiment {
         long lastInSegment = producer.send(topic, "u42", "v3").timestamp();
         sleepUntilAge(first, 6500);
         producer.send(topic, "u42", "v4");
+        sleepUntilAge(first, 11000);
         producer.send(topic, "u42", "v5");
         printHistory("time_before", consumer, first, lastInSegment);
         sleepUntilAge(first, 12500);
         Snapshot retained = printHistory("time_old_record_over_12s", consumer, first, lastInSegment);
         require(retained.start() == 0 && retained.records().size() == 5,
                 "The oldest record must survive because its segment contains a younger record");
-        await("whole time-retention segment removed", () -> read(consumer, topic, true).start() == 3);
+        var partition = new TopicPartition(topic, 0);
+        await("whole time-retention segment removed",
+                () -> consumer.beginningOffsets(List.of(partition)).get(partition) >= 3);
         Path firstFile = LOGS.resolve(topic + "-0/00000000000000000000.log");
         await("first log file unlinked", () -> Files.notExists(firstFile)
                 && Files.notExists(firstFile.resolveSibling(firstFile.getFileName() + ".deleted")));
