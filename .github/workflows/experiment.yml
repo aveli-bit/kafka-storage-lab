@@ -17,12 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+      - run: docker compose build experiment
       - name: Run Docker experiment
         shell: bash
         run: |
           set -o pipefail
-          docker compose run --build --rm -T experiment | tee experiment.txt
+          docker compose run --no-build --rm -T experiment 2>&1 | tee experiment.txt
       - name: Record metrics
         if: always()
         run: |
@@ -36,7 +37,7 @@ jobs:
           fi
       - name: Save results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: experiment
           path: experiment.txt

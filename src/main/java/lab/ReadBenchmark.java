@@ -21,18 +21,22 @@ final class ReadBenchmark {
     }
 
     static void run(Path directory) throws Exception {
-        Path file;
+        Path file = null;
+        long length = 0;
         try (var paths = Files.list(directory)) {
-            var segments = paths.filter(path -> path.toString().endsWith(".log")).sorted().toList();
-            if (segments.size() != 1) {
-                throw new IllegalStateException("Expected one capacity segment, found " + segments);
+            for (Path segment : paths.filter(path -> path.toString().endsWith(".log")).sorted().toList()) {
+                long size = Files.size(segment);
+                if (size > length) {
+                    file = segment;
+                    length = size;
+                }
             }
-            file = segments.getFirst();
         }
-        int blocks = Math.toIntExact(Files.size(file) / BLOCK);
+        int blocks = Math.toIntExact(length / BLOCK);
         if (blocks == 0) {
             throw new IllegalStateException("Segment has no full blocks");
         }
+        System.out.printf("read_file name=%s file_bytes=%d full_blocks=%d%n", file.getFileName(), length, blocks);
         var sequential = new ArrayList<Long>(blocks);
         for (int i = 0; i < blocks; i++) {
             sequential.add((long) i * BLOCK);
