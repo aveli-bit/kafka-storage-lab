@@ -23,7 +23,11 @@ final class EventProducer implements AutoCloseable {
     }
 
     RecordMetadata send(String topic, String key, String value) throws Exception {
-        return producer.send(new ProducerRecord<>(topic, 0, key, value)).get(15, TimeUnit.SECONDS);
+        return sendAt(topic, key, value, null);
+    }
+
+    RecordMetadata sendAt(String topic, String key, String value, Long timestamp) throws Exception {
+        return producer.send(new ProducerRecord<>(topic, 0, timestamp, key, value)).get(15, TimeUnit.SECONDS);
     }
 
     void burst(String topic, String keyPrefix, int first, int count, int valueBytes) throws Exception {

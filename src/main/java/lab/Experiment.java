@@ -64,9 +64,11 @@ public final class Experiment {
         Thread.sleep(4000);
         long lastInSegment = producer.send(topic, "u42", "v3").timestamp();
         sleepUntilAge(first, 6500);
-        producer.send(topic, "u42", "v4");
-        sleepUntilAge(first, 11000);
-        producer.send(topic, "u42", "v5");
+        // Keep the control segment eligible for reading while observing the first deletion.
+        // CreateTime is used by retention, so the control is independent of CI scheduling.
+        long controlTimestamp = System.currentTimeMillis() + 45_000;
+        producer.sendAt(topic, "u42", "v4", controlTimestamp);
+        producer.sendAt(topic, "u42", "v5", controlTimestamp);
         printHistory("time_before", consumer, first, lastInSegment);
         sleepUntilAge(first, 12500);
         Snapshot retained = printHistory("time_old_record_over_12s", consumer, first, lastInSegment);
@@ -75,11 +77,12 @@ public final class Experiment {
         var partition = new TopicPartition(topic, 0);
         await("whole time-retention segment removed",
                 () -> consumer.beginningOffsets(List.of(partition)).get(partition) >= 3);
+        Snapshot removed = printHistory("time_after", consumer, first, lastInSegment);
+        require(removed.start() == 3 && removed.records().size() == 2, "Offsets 0–2 must disappear together");
         Path firstFile = LOGS.resolve(topic + "-0/00000000000000000000.log");
         await("first log file unlinked", () -> Files.notExists(firstFile)
                 && Files.notExists(firstFile.resolveSibling(firstFile.getFileName() + ".deleted")));
-        Snapshot removed = printHistory("time_after", consumer, first, lastInSegment);
-        require(removed.start() == 3 && removed.records().size() == 2, "Offsets 0–2 must disappear together");
+        System.out.println("time_first_file_unlinked=true");
     }
 
     private static Snapshot printHistory(String stage, KafkaConsumer<String, String> consumer,

@@ -19,17 +19,19 @@ final class Topics {
 
     private static NewTopic topic(String name, String policy, long time, long bytes,
                                   int segmentMs, int segmentBytes) {
-        return new NewTopic(name, 1, (short) 1).configs(Map.of(
-                "cleanup.policy", policy,
-                "retention.ms", Long.toString(time),
-                "retention.bytes", Long.toString(bytes),
-                "segment.ms", Integer.toString(segmentMs),
-                "segment.bytes", Integer.toString(segmentBytes),
-                "segment.index.bytes", "4096",
-                "file.delete.delay.ms", "1000",
-                "delete.retention.ms", "6000",
-                "min.cleanable.dirty.ratio", "0.01",
-                "compression.type", "uncompressed"));
+        return new NewTopic(name, 1, (short) 1).configs(Map.ofEntries(
+                Map.entry("cleanup.policy", policy),
+                Map.entry("retention.ms", Long.toString(time)),
+                Map.entry("retention.bytes", Long.toString(bytes)),
+                Map.entry("segment.ms", Integer.toString(segmentMs)),
+                Map.entry("segment.bytes", Integer.toString(segmentBytes)),
+                Map.entry("segment.index.bytes", "4096"),
+                Map.entry("file.delete.delay.ms", "1000"),
+                Map.entry("delete.retention.ms", "6000"),
+                Map.entry("min.cleanable.dirty.ratio", "0.01"),
+                Map.entry("compression.type", "uncompressed"),
+                Map.entry("message.timestamp.type", "CreateTime"),
+                Map.entry("message.timestamp.after.max.ms", "60000")));
     }
 
     static void create(Admin admin) throws Exception {
